@@ -57,3 +57,5 @@ To read the stream buffer:
 
 -  First the user needs to check the number of bytes are available to read. Such information is divided into 2 registers: `0xFD`, which holds the most significant byte of the number, and `0xFE`, which hold the least significa byte.
 - Read the `n` bytes available from the data stream register, with `0xFF` address.
+
+In the next section we will go into more detail on some caveats regarding reading the stream buffer, specially in micro-controllers with limited memory and the concept called `message slicing`, and how to work around it.
