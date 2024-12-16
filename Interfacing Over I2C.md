@@ -11,3 +11,5 @@ If there is a momentary loss of connection, however, causing more messages to be
 When this happens, something called "**message slicing**" may occur. In a nutshell, message slicing is when a message is not read in its entirely due to the user reading just part of the available data rather than the whole:
 
 ![](./imgs/message_slicing.png)
+
+Because of this, the whole driver is built around the idea that the end of the buffer may be reached in the middle of parsing a message, and that after reading the stream buffer again the parsing needs to resume. How this "context preservation" is achieved is further explained in the next section. 
