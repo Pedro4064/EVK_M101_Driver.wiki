@@ -16,6 +16,8 @@ The general execution flow of how the EVK-M10 driver reads the GNSS data is desc
     - If the local copy of the buffer was fully parsed, the next time the user requests to read the module's data it shall return to the *module comm stage*.
     - If the local copy of the buffer still has unparsed data, go back to the first stages of local parsing.
 
+In some cases, however, the message might be cut due to buffer size limitations (called message slicing), and for those cases the execution path changes a bit from the described above, and it is explained better in the next sections, namely in the [Handling Message Slicing - Parser States](#handling-message-slicing---parser-states) sections.
+
 > [!NOTE]
 > $^1$ How exactly the type of NMEA message (Talker Identifier + Sentence Formatter) is mapped to a parser
 > function will be described in more detail in later sections.
@@ -30,6 +32,47 @@ The driver is divided as follows:
 
 </div>
 
+Where the `NmeaParser` is a module that has useful functions for parsing raw nmea character arrays to Nmea objects, while the `M10GnssDriver` is responsible for the communication through $I^2C$ and keeping track of the current parsing state even through message slicing.
+
 ## Parsing Delegation
+
+The main idea of the driver is to be as modular as possible, and to do so all parsing is made by dedicated functions, and every parsing function is linked to a specific address field from the NMEA specification. 
+
+As we discussed in the `Driver Implementation` page, the address field is made of two different key information: 
+
+- `Talker Identifier`: Which  specifies the satelite constellation.
+- `Sentence Formatter`: Which specifies the message that follows.
+
+And since the idea of the module is to embrace most use cases, the mapping between the parsing function and the address field is made using a structure similar to a `lookup table` with **Wild Cards**. 
+
+The wildcard is represented as `*` (like in most regex and unix systems) and can be present in both the taker identifier as well as in the sentence formatter portion of the address field, in any number.
+
+One example is:
+
+```c
+nmea_message_parsing_table_entry nmea_message_parsing_table[NUM_PARSING_TABLE_ENTRIES] = {
+
+                                                                {
+                                                                    .message_origin = "GNRMC",
+                                                                    .parser_function = M10GnssDriverRmcParser
+                                                                },
+                                                                {
+                                                                    .message_origin = "**GSV",
+                                                                    .parser_function = M10GnssDriverGsvParser
+                                                                }
+                                                            };
+    
+```
+
+In this example, the `M10GnssDriverRmcParser` parsing function is called if and only if the message is of type `GNRMC`. On the other hand, the `M10GnssDriverGsvParser` function is called whenever a message is of type `GSV`, regardless of the constellation of origin.
+
+### New Parsing Functions
+
+To add a parsing function, all you need to do is create a function that returns nothing (`void`) and accepts as input a pointer to an `nmea_caller_id` (which is just an alias `typedef unsigned char nmea_caller_id[6]`) and add it to the lookup table `nmea_message_parsing_table` on the `m10gnss_driver.c` file (line 55).
+
+It is important, however, to create a function that handles message slicing correctly, for examples of how to do it and the available mechanisms from the `NmeaParser` library, see the `M10GnssDriverRmcParser` implementation.
+
+
+
 
 ## Handling Message Slicing - Parser States
