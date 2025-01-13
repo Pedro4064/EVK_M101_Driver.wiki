@@ -76,3 +76,12 @@ It is important, however, to create a function that handles message slicing corr
 
 
 ## Handling Message Slicing - Parser States
+
+### Brief Overview of `NmeaParser`
+
+Before getting into the artifacts that make message slicing handling possible, it is first important to have a general idea of how the NmeaParser works.
+
+NmeaParser is a library (`nmea_parser.c`) that has tools to help parsing the raw stream buffer into different data formats, such as utc data-time format, float, int, etc. Before using those tools, however, the most basic thing that the parser does is get each message field (which is comma separated, as per the NMEA standard), one at a time through the `NmeaGetNextFieldRaw` function.
+
+It is possible, however, that a message field is not completely contained in in the local buffer (due to message slicing), and because of it the `NmeaGetNextFieldRaw` handles context switching and informs the user when that happens through the `nmea_raw_field_status` (enum that indicates the state of the parsing of the field) in the `nmea_raw_field_metadata` returned. When that happens, the `nmea_raw_field_status` assumes the `PARSING_EN_ROUTE` value, indicating to the user that they need to read the stream buffer before continuing.
+
